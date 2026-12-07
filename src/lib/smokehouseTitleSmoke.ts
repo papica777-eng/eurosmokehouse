@@ -95,47 +95,35 @@ function createSmokeSprite(warm: boolean): HTMLCanvasElement {
   return c;
 }
 
-/** Sample emitter anchor points directly across the real rendered `EURO / SMOKEHOUSE` heading pixels. */
-function sampleHeadingAnchors(heroRect: DOMRect, titleEl: HTMLElement): Anchor[] {
+/** Sample ONLY top-edge tip anchor points across selected letters of `EURO / SMOKEHOUSE` so thin smoke streams rise cleanly from letter tops (never covering the whole word). */
+function sampleHeadingTopTips(heroRect: DOMRect, titleEl: HTMLElement, isMobile: boolean): Anchor[] {
   const rect = titleEl.getBoundingClientRect();
   const relX = rect.left - heroRect.left;
   const relY = rect.top - heroRect.top;
   const rw = Math.max(40, Math.floor(rect.width));
   const rh = Math.max(40, Math.floor(rect.height));
 
-  const scale = 0.5;
-  const ow = Math.max(40, Math.floor(rw * scale));
-  const oh = Math.max(40, Math.floor(rh * scale));
-  const off = document.createElement('canvas');
-  off.width = ow;
-  off.height = oh;
-  const octx = off.getContext('2d');
-  if (!octx) return [];
+  // Pick 3–4 curated top-serif positions on mobile, 6 on desktop (exact visual alignment with EURO / SMOKEHOUSE)
+  const lineH = rh * 0.5;
+  const euroW = rw * 0.42;
 
-  const cs = window.getComputedStyle(titleEl);
-  const fontSize = Math.max(24, parseFloat(cs.fontSize) || 96) * scale;
-  const lineHeight = (parseFloat(cs.lineHeight) || (fontSize * 0.94) / scale) * scale;
-  octx.fillStyle = '#ffffff';
-  octx.font = `${cs.fontWeight || '600'} ${fontSize}px ${cs.fontFamily || 'Georgia, serif'}`;
-  octx.textBaseline = 'top';
-  octx.fillText('EURO', 0, 0);
-  octx.fillText('SMOKEHOUSE', 0, lineHeight);
-
-  const imgData = octx.getImageData(0, 0, ow, oh).data;
-  const pts: Anchor[] = [];
-  const step = 5;
-  for (let y = 0; y < oh; y += step) {
-    for (let x = 0; x < ow; x += step) {
-      const a = imgData[(y * ow + x) * 4 + 3];
-      if (a > 110) {
-        pts.push({
-          x: relX + x / scale,
-          y: relY + y / scale,
-        });
-      }
-    }
+  if (isMobile) {
+    return [
+      { x: relX + euroW * 0.14, y: relY + lineH * 0.12 }, // top of E in EURO
+      { x: relX + euroW * 0.86, y: relY + lineH * 0.14 }, // top of O in EURO
+      { x: relX + rw * 0.44, y: relY + lineH * 1.08 },    // top of K in SMOKEHOUSE
+      { x: relX + rw * 0.88, y: relY + lineH * 1.1 },     // top of E in SMOKEHOUSE
+    ];
   }
-  return pts;
+
+  return [
+    { x: relX + euroW * 0.11, y: relY + lineH * 0.12 }, // E
+    { x: relX + euroW * 0.58, y: relY + lineH * 0.13 }, // R
+    { x: relX + euroW * 0.9, y: relY + lineH * 0.14 },  // O
+    { x: relX + rw * 0.06, y: relY + lineH * 1.08 },    // S
+    { x: relX + rw * 0.43, y: relY + lineH * 1.08 },    // K
+    { x: relX + rw * 0.89, y: relY + lineH * 1.1 },     // E
+  ];
 }
 
 /** Mounts the photorealistic swaying hanging-lukanki cinemagraph on the hero background canvas. */
@@ -318,6 +306,10 @@ export function mountSwayingLukankiBg(
   };
 }
 
+/**
+ * Slender, photorealistic curling woodsmoke ribbons rising strictly from the top tips
+ * of selected letters in `EURO SMOKEHOUSE` and softly gathering into a thin veil at the top.
+ */
 export function mountSmokehouseSmoke(
   canvas: HTMLCanvasElement,
   heroEl: HTMLElement,
@@ -335,7 +327,8 @@ export function mountSmokehouseSmoke(
 
   let w = 0;
   let h = 0;
-  let anchors: Anchor[] = [];
+  let isMobile = false;
+  let tips: Anchor[] = [];
   let disposed = false;
   let inView = true;
   let rafId = 0;
@@ -343,18 +336,20 @@ export function mountSmokehouseSmoke(
   let pointerX = -9999;
   let pointerY = -9999;
 
-  const particles: SmokeParticle[] = [];
+  // Delicate pooled ceiling wisps (kept super subtle so mobile is never fogged out)
+  const ceilingWisps: SmokeParticle[] = [];
   const embers: Ember[] = [];
 
   const resize = () => {
     const rect = heroEl.getBoundingClientRect();
     w = Math.max(320, Math.floor(rect.width));
     h = Math.max(420, Math.floor(rect.height));
+    isMobile = w <= 680;
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     canvas.width = Math.floor(w * dpr);
     canvas.height = Math.floor(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    anchors = sampleHeadingAnchors(rect, titleEl);
+    tips = sampleHeadingTopTips(rect, titleEl, isMobile);
   };
 
   resize();
@@ -364,58 +359,37 @@ export function mountSmokehouseSmoke(
     });
   }
 
-  const seedCeiling = () => {
-    for (let i = 0; i < 26; i++) {
-      particles.push({
-        x: Math.random() * w,
-        y: 10 + Math.random() * 105,
-        vx: (Math.random() - 0.5) * 0.32,
-        vy: -0.02 - Math.random() * 0.05,
-        r: 72 + Math.random() * 95,
-        maxR: 135 + Math.random() * 85,
-        alpha: 0.14 + Math.random() * 0.14,
-        rot: Math.random() * Math.PI * 2,
-        vRot: (Math.random() - 0.5) * 0.004,
-        life: Math.random() * 140,
-        maxLife: 260 + Math.random() * 180,
-        warm: Math.random() < 0.3,
-        isCeiling: true,
-      });
-    }
-  };
-  seedCeiling();
-
-  const spawnLetterWisp = () => {
-    if (anchors.length === 0) return;
-    const a = anchors[Math.floor(Math.random() * anchors.length)];
-    particles.push({
-      x: a.x + (Math.random() - 0.5) * 8,
-      y: a.y + (Math.random() - 0.5) * 6,
-      vx: (Math.random() - 0.5) * 0.28,
-      vy: -0.58 - Math.random() * 0.72,
-      r: 14 + Math.random() * 16,
-      maxR: 98 + Math.random() * 78,
-      alpha: 0.22 + Math.random() * 0.14,
+  // Seed a subtle, refined gathered smoke layer strictly along the top ceiling
+  const ceilingCount = isMobile ? 8 : 14;
+  for (let i = 0; i < ceilingCount; i++) {
+    ceilingWisps.push({
+      x: Math.random() * w,
+      y: 8 + Math.random() * (isMobile ? 54 : 88),
+      vx: (Math.random() - 0.5) * 0.22,
+      vy: 0,
+      r: (isMobile ? 42 : 68) + Math.random() * (isMobile ? 38 : 65),
+      maxR: 120,
+      alpha: isMobile ? 0.065 + Math.random() * 0.055 : 0.085 + Math.random() * 0.075,
       rot: Math.random() * Math.PI * 2,
-      vRot: (Math.random() - 0.5) * 0.012,
-      life: 0,
-      maxLife: 240 + Math.random() * 190,
-      warm: Math.random() < 0.35,
-      isCeiling: false,
+      vRot: (Math.random() - 0.5) * 0.003,
+      life: Math.random() * 180,
+      maxLife: 320 + Math.random() * 200,
+      warm: i % 3 === 0,
+      isCeiling: true,
     });
-  };
+  }
 
   const spawnEmber = () => {
-    if (anchors.length === 0) return;
-    const a = anchors[Math.floor(Math.random() * anchors.length)];
+    if (tips.length === 0) return;
+    const a = tips[Math.floor(Math.random() * tips.length)];
     embers.push({
-      x: a.x + (Math.random() - 0.5) * 18,
-      y: a.y + 8,
-      vx: (Math.random() - 0.5) * 0.45,
-      vy: -0.75 - Math.random() * 1.1,
-      size: 1.1 + Math.random() * 1.6,
+      x: a.x + (Math.random() - 0.5) * 10,
+      y: a.y + 4,
+      vx: (Math.random() - 0.5) * 0.3,
+      vy: -0.6 - Math.random() * 0.85,
+      size: 1.0 + Math.random() * 1.3,
       life: 0,
-      maxLife: 65 + Math.random() * 65,
+      maxLife: 60 + Math.random() * 55,
     });
   };
 
@@ -441,6 +415,66 @@ export function mountSmokehouseSmoke(
   );
   io.observe(heroEl);
 
+  /** Draw one photorealistic razor-slender curling smoke tendril rising cleanly from a letter's top serif all the way up to the top ceiling (never blurring the photo) */
+  const drawSlenderStream = (origin: Anchor, idx: number) => {
+    const riseHeight = Math.max(180, origin.y - 6);
+    const segs = 36;
+    const seed = idx * 2.17 + 0.7;
+    const baseThick = isMobile ? 1.4 : 2.0;
+    const maxThick = isMobile ? 7.5 : 11.5;
+    const swayAmp = isMobile ? 11 : 19;
+
+    // Build smooth sinuous spine from letter tip (u=0) straight up to top ceiling (u=1)
+    const pts: Array<{ x: number; y: number }> = [];
+    for (let s = 0; s <= segs; s++) {
+      const u = s / segs;
+      const y = origin.y - u * riseHeight;
+      const envelope = Math.pow(u, 1.12);
+      const wave1 = Math.sin(u * 5.6 - t * 1.6 + seed) * swayAmp * envelope;
+      const wave2 = Math.cos(u * 9.8 - t * 2.25 + seed * 1.7) * (swayAmp * 0.3) * envelope;
+      let x = origin.x + wave1 + wave2 + u * (idx % 2 === 0 ? 10 : -8);
+
+      const dx = x - pointerX;
+      const dy = y - pointerY;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 110 && dist > 1) {
+        x += (dx / dist) * ((110 - dist) / 110) * 14;
+      }
+      pts.push({ x, y });
+    }
+
+    // Ultra-clean 2-pass silky wisp (soft feathered edge + thin crisp core) — zero muddy fog over the photo
+    const passes = [
+      { widthMult: 2.0, alpha: isMobile ? 0.045 : 0.055, color: '230, 224, 216' },
+      { widthMult: 0.65, alpha: isMobile ? 0.13 : 0.16, color: '244, 238, 228' },
+    ];
+
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    for (const pass of passes) {
+      for (let s = 0; s < segs; s++) {
+        const u = s / segs;
+        const p0 = pts[s];
+        const p1 = pts[s + 1];
+        // Emerge delicately at letter tip, stay silky all the way up, merge cleanly into top ceiling haze
+        const fadeIn = Math.min(1, u / 0.08);
+        const fadeOut = u > 0.82 ? Math.pow(1 - (u - 0.82) / 0.18, 1.2) : 1;
+        const pulse = 0.82 + 0.18 * Math.sin(t * 1.0 + seed + u * 3.4);
+        const a = pass.alpha * fadeIn * fadeOut * pulse;
+        if (a < 0.004) continue;
+
+        const lw = (baseThick + (maxThick - baseThick) * Math.pow(u, 1.3)) * pass.widthMult;
+        ctx.strokeStyle = `rgba(${pass.color}, ${a.toFixed(3)})`;
+        ctx.lineWidth = lw;
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+      }
+    }
+  };
+
   const drawFrame = () => {
     if (disposed) return;
     if (document.hidden || !inView) {
@@ -448,69 +482,37 @@ export function mountSmokehouseSmoke(
       return;
     }
 
-    t += 0.014;
+    t += 0.015;
     ctx.clearRect(0, 0, w, h);
 
-    if (particles.length < 135) {
-      spawnLetterWisp();
-      if (Math.random() < 0.55) spawnLetterWisp();
+    // 1. Subtle gathered ceiling haze at the very top of the viewport
+    for (const cw of ceilingWisps) {
+      cw.life++;
+      if (cw.life >= cw.maxLife) cw.life = 0;
+      cw.x += cw.vx + Math.sin(t * 0.45 + cw.rot) * 0.16;
+      if (cw.x < -cw.r) cw.x = w + cw.r;
+      if (cw.x > w + cw.r) cw.x = -cw.r;
+      cw.rot += cw.vRot;
+
+      const prog = cw.life / cw.maxLife;
+      const a = cw.alpha * (0.55 + 0.45 * Math.sin(prog * Math.PI));
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.translate(cw.x, cw.y);
+      ctx.rotate(cw.rot);
+      ctx.drawImage(cw.warm ? spriteWarm : spriteCool, -cw.r, -cw.r * 0.65, cw.r * 2, cw.r * 1.3);
+      ctx.restore();
     }
-    if (embers.length < 14 && Math.random() < 0.14) {
+
+    // 2. Slender photorealistic curling smoke streams rising from the top tips of selected letters
+    for (let i = 0; i < tips.length; i++) {
+      drawSlenderStream(tips[i], i);
+    }
+
+    // 3. Rare delicate amber ember flecks drifting upward
+    if (embers.length < (isMobile ? 5 : 9) && Math.random() < 0.08) {
       spawnEmber();
     }
-
-    for (let i = particles.length - 1; i >= 0; i--) {
-      const p = particles[i];
-      p.life++;
-      const progress = p.life / p.maxLife;
-      if (progress >= 1) {
-        particles.splice(i, 1);
-        continue;
-      }
-
-      const curl = Math.sin(t * 1.3 + p.y * 0.014 + i * 0.37) * 0.32;
-      p.x += p.vx + curl;
-      p.y += p.vy;
-      p.rot += p.vRot;
-
-      const dx = p.x - pointerX;
-      const dy = p.y - pointerY;
-      const d = Math.hypot(dx, dy);
-      if (d < 130 && d > 1) {
-        const push = ((130 - d) / 130) * 0.9;
-        p.vx += (dx / d) * push * 0.12;
-        p.vy += (dy / d) * push * 0.08;
-      }
-      p.vx *= 0.985;
-
-      if (p.y < 125) {
-        p.vy *= 0.935;
-        if (p.y < 38) {
-          p.y = 38 + (p.y - 38) * 0.5;
-          p.vy = Math.max(p.vy, -0.04);
-        }
-        p.vx += Math.sin(t * 0.6 + i) * 0.018;
-        p.r = Math.min(p.maxR * 1.45, p.r + 0.38);
-      } else {
-        p.r += (p.maxR - p.r) * 0.012;
-      }
-
-      const fadeIn = Math.min(1, progress / 0.12);
-      const fadeOut = progress > 0.72 ? 1 - (progress - 0.72) / 0.28 : 1;
-      const ceilingBoost = p.y < 130 ? 1.18 : 1.0;
-      const a = Math.min(0.45, p.alpha * fadeIn * fadeOut * ceilingBoost);
-
-      if (a > 0.004) {
-        ctx.save();
-        ctx.globalAlpha = a;
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.rot);
-        const dSize = p.r * 2;
-        ctx.drawImage(p.warm ? spriteWarm : spriteCool, -p.r, -p.r, dSize, dSize);
-        ctx.restore();
-      }
-    }
-
     for (let i = embers.length - 1; i >= 0; i--) {
       const e = embers[i];
       e.life++;
@@ -519,9 +521,9 @@ export function mountSmokehouseSmoke(
         embers.splice(i, 1);
         continue;
       }
-      e.x += e.vx + Math.sin(t * 2.6 + i) * 0.28;
+      e.x += e.vx + Math.sin(t * 2.4 + i) * 0.22;
       e.y += e.vy;
-      const a = Math.sin(prog * Math.PI) * 0.78;
+      const a = Math.sin(prog * Math.PI) * 0.72;
       ctx.fillStyle = `rgba(212, 136, 42, ${a.toFixed(3)})`;
       ctx.beginPath();
       ctx.arc(e.x, e.y, e.size * (1 - prog * 0.4), 0, Math.PI * 2);
@@ -544,8 +546,7 @@ export function mountSmokehouseSmoke(
 }
 
 /**
- * Refined, ultra-lightweight click / touch smoke-evaporation feedback across the whole viewport.
- * Idle cost = 0% CPU (the rAF loop automatically sleeps whenever all wisps have evaporated).
+ * Refined, whisper-thin click / phone tap evaporating smoke thread (0% CPU when idle).
  */
 export function mountTapSmokeOverlay(canvas: HTMLCanvasElement): () => void {
   const ctx = canvas.getContext('2d');
@@ -555,22 +556,14 @@ export function mountTapSmokeOverlay(canvas: HTMLCanvasElement): () => void {
     return () => {};
   }
 
-  const spriteCool = createSmokeSprite(false);
-  const spriteWarm = createSmokeSprite(true);
-
-  interface TapPuff {
+  interface TapStrand {
     x: number;
     y: number;
-    vx: number;
-    vy: number;
-    r: number;
-    endR: number;
-    alpha: number;
-    rot: number;
-    vRot: number;
+    seed: number;
+    height: number;
+    sway: number;
     life: number;
     maxLife: number;
-    warm: boolean;
   }
 
   interface TapRing {
@@ -588,7 +581,7 @@ export function mountTapSmokeOverlay(canvas: HTMLCanvasElement): () => void {
   let rafId = 0;
   let running = false;
 
-  const puffs: TapPuff[] = [];
+  const strands: TapStrand[] = [];
   const rings: TapRing[] = [];
 
   const resize = () => {
@@ -605,7 +598,7 @@ export function mountTapSmokeOverlay(canvas: HTMLCanvasElement): () => void {
     if (disposed) return;
     ctx.clearRect(0, 0, w, h);
 
-    // 1. Whisper-thin evaporating ring pulse
+    // 1. Crisp minimal 1px evaporating ring
     for (let i = rings.length - 1; i >= 0; i--) {
       const rg = rings[i];
       rg.life++;
@@ -616,7 +609,7 @@ export function mountTapSmokeOverlay(canvas: HTMLCanvasElement): () => void {
       }
       const ease = 1 - Math.pow(1 - p, 3);
       const curR = rg.r + (rg.endR - rg.r) * ease;
-      const a = (1 - p) * 0.22;
+      const a = (1 - p) * 0.2;
       ctx.strokeStyle = `rgba(239, 233, 223, ${a.toFixed(3)})`;
       ctx.lineWidth = 1;
       ctx.beginPath();
@@ -624,37 +617,42 @@ export function mountTapSmokeOverlay(canvas: HTMLCanvasElement): () => void {
       ctx.stroke();
     }
 
-    // 2. Delicate curling wisps that rise and evaporate cleanly
-    for (let i = puffs.length - 1; i >= 0; i--) {
-      const pf = puffs[i];
-      pf.life++;
-      const p = pf.life / pf.maxLife;
+    // 2. Slender curling smoke thread rising & evaporating cleanly
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (let i = strands.length - 1; i >= 0; i--) {
+      const st = strands[i];
+      st.life++;
+      const p = st.life / st.maxLife;
       if (p >= 1) {
-        puffs.splice(i, 1);
+        strands.splice(i, 1);
         continue;
       }
-      const easeOut = 1 - Math.pow(1 - p, 2.2);
-      pf.x += pf.vx + Math.sin(pf.life * 0.12 + pf.rot) * 0.22;
-      pf.y += pf.vy * (1 - p * 0.45);
-      pf.vx *= 0.965;
-      pf.rot += pf.vRot;
 
-      const curR = pf.r + (pf.endR - pf.r) * easeOut;
-      const fadeIn = Math.min(1, p / 0.14);
-      const fadeOut = Math.pow(1 - p, 1.6);
-      const a = pf.alpha * fadeIn * fadeOut;
+      const rise = (1 - Math.pow(1 - p, 2.2)) * st.height;
+      const fade = Math.sin(p * Math.PI) * Math.pow(1 - p, 0.7);
+      const segs = 12;
 
-      if (a > 0.004) {
-        ctx.save();
-        ctx.globalAlpha = a;
-        ctx.translate(pf.x, pf.y);
-        ctx.rotate(pf.rot);
-        ctx.drawImage(pf.warm ? spriteWarm : spriteCool, -curR, -curR, curR * 2, curR * 2);
-        ctx.restore();
+      for (const pass of [
+        { w: 5.5 + p * 6, a: 0.08 * fade },
+        { w: 1.8 + p * 2, a: 0.16 * fade },
+      ]) {
+        if (pass.a < 0.004) continue;
+        ctx.strokeStyle = `rgba(238, 232, 224, ${pass.a.toFixed(3)})`;
+        ctx.lineWidth = pass.w;
+        ctx.beginPath();
+        for (let s = 0; s <= segs; s++) {
+          const u = s / segs;
+          const yy = st.y - u * rise - p * 12;
+          const xx = st.x + Math.sin(u * 4.2 - p * 5 + st.seed) * st.sway * u;
+          if (s === 0) ctx.moveTo(xx, yy);
+          else ctx.lineTo(xx, yy);
+        }
+        ctx.stroke();
       }
     }
 
-    if (puffs.length > 0 || rings.length > 0) {
+    if (strands.length > 0 || rings.length > 0) {
       rafId = window.requestAnimationFrame(tick);
     } else {
       running = false;
@@ -665,29 +663,25 @@ export function mountTapSmokeOverlay(canvas: HTMLCanvasElement): () => void {
   const onPointerDown = (e: PointerEvent) => {
     const x = e.clientX;
     const y = e.clientY;
-
-    rings.push({ x, y, r: 4, endR: 28, life: 0, maxLife: 24 });
-
-    // 6 whisper-soft wisps rising & evaporating naturally
-    const count = 6;
-    for (let k = 0; k < count; k++) {
-      const ang = (k / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.55;
-      const spd = 0.28 + Math.random() * 0.45;
-      puffs.push({
-        x: x + Math.cos(ang) * 3,
-        y: y + Math.sin(ang) * 3,
-        vx: Math.cos(ang) * spd,
-        vy: -0.55 - Math.random() * 0.7 + Math.sin(ang) * 0.18,
-        r: 9 + Math.random() * 6,
-        endR: 34 + Math.random() * 24,
-        alpha: 0.18 + Math.random() * 0.09,
-        rot: Math.random() * Math.PI * 2,
-        vRot: (Math.random() - 0.5) * 0.025,
-        life: 0,
-        maxLife: 48 + Math.random() * 26,
-        warm: k % 3 === 0,
-      });
-    }
+    rings.push({ x, y, r: 3, endR: 22, life: 0, maxLife: 20 });
+    strands.push({
+      x,
+      y,
+      seed: Math.random() * 6.28,
+      height: 36 + Math.random() * 18,
+      sway: 6 + Math.random() * 5,
+      life: 0,
+      maxLife: 40,
+    });
+    strands.push({
+      x: x + (Math.random() - 0.5) * 6,
+      y: y + 2,
+      seed: Math.random() * 6.28,
+      height: 28 + Math.random() * 16,
+      sway: -(5 + Math.random() * 4),
+      life: 0,
+      maxLife: 36,
+    });
 
     if (!running) {
       running = true;

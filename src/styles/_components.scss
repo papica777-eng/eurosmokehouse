@@ -1,19 +1,19 @@
 @use 'tokens' as *;
 @use 'mixins' as *;
 
-/* PERSISTENT TOP-OF-PAGE GATHERED SMOKE CANOPY */
+/* PERSISTENT TOP-OF-PAGE GATHERED SMOKE CANOPY (Ultra-subtle, never fogs mobile) */
 .es-ceiling-haze {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  height: clamp(95px, 16vh, 170px);
+  height: clamp(68px, 11vh, 130px);
   z-index: 45;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 65% 100% at 24% 0%, rgba(235, 228, 218, 0.14) 0%, rgba(235, 228, 218, 0) 75%),
-    radial-gradient(ellipse 60% 100% at 74% 0%, rgba(226, 214, 198, 0.12) 0%, rgba(226, 214, 198, 0) 72%),
-    linear-gradient(180deg, rgba(220, 214, 206, 0.11) 0%, rgba(17, 16, 16, 0) 100%);
+    radial-gradient(ellipse 65% 100% at 24% 0%, rgba(235, 228, 218, 0.085) 0%, rgba(235, 228, 218, 0) 72%),
+    radial-gradient(ellipse 60% 100% at 74% 0%, rgba(226, 214, 198, 0.075) 0%, rgba(226, 214, 198, 0) 70%),
+    linear-gradient(180deg, rgba(220, 214, 206, 0.065) 0%, rgba(17, 16, 16, 0) 100%);
   animation: es-ceiling-drift 16s ease-in-out infinite alternate;
 }
 
