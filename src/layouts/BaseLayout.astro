@@ -9,7 +9,7 @@ interface Props {
 
 const {
   title = `${SMOKEHOUSE.name} — Melbourne`,
-  description = `${SMOKEHOUSE.tagline} Small-batch woodfire smokehouse in Melbourne.`,
+  description = `${SMOKEHOUSE.tagline} Small-batch European woodfire smokehouse in Melbourne.`,
 } = Astro.props;
 
 const base = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '');
@@ -41,7 +41,7 @@ const schema = {
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalUrl} />
     <link rel="icon" type="image/svg+xml" href={asset('favicon.svg')} />
-    <meta name="theme-color" content="#0d0c0b" />
+    <meta name="theme-color" content="#111010" />
 
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
@@ -52,7 +52,7 @@ const schema = {
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,500;1,600&family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
 
