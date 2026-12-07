@@ -542,3 +542,166 @@ export function mountSmokehouseSmoke(
     io.disconnect();
   };
 }
+
+/**
+ * Refined, ultra-lightweight click / touch smoke-evaporation feedback across the whole viewport.
+ * Idle cost = 0% CPU (the rAF loop automatically sleeps whenever all wisps have evaporated).
+ */
+export function mountTapSmokeOverlay(canvas: HTMLCanvasElement): () => void {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return () => {};
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    return () => {};
+  }
+
+  const spriteCool = createSmokeSprite(false);
+  const spriteWarm = createSmokeSprite(true);
+
+  interface TapPuff {
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    r: number;
+    endR: number;
+    alpha: number;
+    rot: number;
+    vRot: number;
+    life: number;
+    maxLife: number;
+    warm: boolean;
+  }
+
+  interface TapRing {
+    x: number;
+    y: number;
+    r: number;
+    endR: number;
+    life: number;
+    maxLife: number;
+  }
+
+  let w = 0;
+  let h = 0;
+  let disposed = false;
+  let rafId = 0;
+  let running = false;
+
+  const puffs: TapPuff[] = [];
+  const rings: TapRing[] = [];
+
+  const resize = () => {
+    w = Math.max(320, window.innerWidth);
+    h = Math.max(320, window.innerHeight);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  resize();
+
+  const tick = () => {
+    if (disposed) return;
+    ctx.clearRect(0, 0, w, h);
+
+    // 1. Whisper-thin evaporating ring pulse
+    for (let i = rings.length - 1; i >= 0; i--) {
+      const rg = rings[i];
+      rg.life++;
+      const p = rg.life / rg.maxLife;
+      if (p >= 1) {
+        rings.splice(i, 1);
+        continue;
+      }
+      const ease = 1 - Math.pow(1 - p, 3);
+      const curR = rg.r + (rg.endR - rg.r) * ease;
+      const a = (1 - p) * 0.22;
+      ctx.strokeStyle = `rgba(239, 233, 223, ${a.toFixed(3)})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(rg.x, rg.y, curR, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // 2. Delicate curling wisps that rise and evaporate cleanly
+    for (let i = puffs.length - 1; i >= 0; i--) {
+      const pf = puffs[i];
+      pf.life++;
+      const p = pf.life / pf.maxLife;
+      if (p >= 1) {
+        puffs.splice(i, 1);
+        continue;
+      }
+      const easeOut = 1 - Math.pow(1 - p, 2.2);
+      pf.x += pf.vx + Math.sin(pf.life * 0.12 + pf.rot) * 0.22;
+      pf.y += pf.vy * (1 - p * 0.45);
+      pf.vx *= 0.965;
+      pf.rot += pf.vRot;
+
+      const curR = pf.r + (pf.endR - pf.r) * easeOut;
+      const fadeIn = Math.min(1, p / 0.14);
+      const fadeOut = Math.pow(1 - p, 1.6);
+      const a = pf.alpha * fadeIn * fadeOut;
+
+      if (a > 0.004) {
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.translate(pf.x, pf.y);
+        ctx.rotate(pf.rot);
+        ctx.drawImage(pf.warm ? spriteWarm : spriteCool, -curR, -curR, curR * 2, curR * 2);
+        ctx.restore();
+      }
+    }
+
+    if (puffs.length > 0 || rings.length > 0) {
+      rafId = window.requestAnimationFrame(tick);
+    } else {
+      running = false;
+      ctx.clearRect(0, 0, w, h);
+    }
+  };
+
+  const onPointerDown = (e: PointerEvent) => {
+    const x = e.clientX;
+    const y = e.clientY;
+
+    rings.push({ x, y, r: 4, endR: 28, life: 0, maxLife: 24 });
+
+    // 6 whisper-soft wisps rising & evaporating naturally
+    const count = 6;
+    for (let k = 0; k < count; k++) {
+      const ang = (k / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.55;
+      const spd = 0.28 + Math.random() * 0.45;
+      puffs.push({
+        x: x + Math.cos(ang) * 3,
+        y: y + Math.sin(ang) * 3,
+        vx: Math.cos(ang) * spd,
+        vy: -0.55 - Math.random() * 0.7 + Math.sin(ang) * 0.18,
+        r: 9 + Math.random() * 6,
+        endR: 34 + Math.random() * 24,
+        alpha: 0.18 + Math.random() * 0.09,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.025,
+        life: 0,
+        maxLife: 48 + Math.random() * 26,
+        warm: k % 3 === 0,
+      });
+    }
+
+    if (!running) {
+      running = true;
+      rafId = window.requestAnimationFrame(tick);
+    }
+  };
+
+  window.addEventListener('resize', resize, { passive: true });
+  window.addEventListener('pointerdown', onPointerDown, { passive: true });
+
+  return () => {
+    disposed = true;
+    window.cancelAnimationFrame(rafId);
+    window.removeEventListener('resize', resize);
+    window.removeEventListener('pointerdown', onPointerDown);
+  };
+}

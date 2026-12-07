@@ -1,6 +1,10 @@
 <script lang="ts">
   import { SMOKEHOUSE, SMOKEHOUSE_PRODUCTS } from '../data/smokehouse';
-  import { mountSmokehouseSmoke, mountSwayingLukankiBg } from '../lib/smokehouseTitleSmoke';
+  import {
+    mountSmokehouseSmoke,
+    mountSwayingLukankiBg,
+    mountTapSmokeOverlay,
+  } from '../lib/smokehouseTitleSmoke';
 
   let { baseUrl = '/' }: { baseUrl?: string } = $props();
   const normBase = $derived(baseUrl.replace(/\/+$/, ''));
@@ -10,6 +14,7 @@
   let titleEl = $state<HTMLHeadingElement | null>(null);
   let bgCanvasEl = $state<HTMLCanvasElement | null>(null);
   let smokeCanvasEl = $state<HTMLCanvasElement | null>(null);
+  let tapCanvasEl = $state<HTMLCanvasElement | null>(null);
 
   let menuOpen = $state(false);
   let name = $state('');
@@ -34,6 +39,9 @@
     }
     if (smokeCanvasEl && titleEl) {
       cleanups.push(mountSmokehouseSmoke(smokeCanvasEl, heroEl, titleEl));
+    }
+    if (tapCanvasEl) {
+      cleanups.push(mountTapSmokeOverlay(tapCanvasEl));
     }
     return () => cleanups.forEach((fn) => fn());
   });
@@ -66,6 +74,9 @@
 
 <!-- PERSISTENT TOP-OF-PAGE GATHERED SMOKE CANOPY VEIL -->
 <div class="es-ceiling-haze" aria-hidden="true"></div>
+
+<!-- SUBTLE CLICK / TAP EVAPORATING SMOKE CURSOR FEEDBACK (0% CPU when idle) -->
+<canvas bind:this={tapCanvasEl} class="es-tap-smoke" aria-hidden="true"></canvas>
 
 <!-- MINIMAL CORNER CHROME -->
 <header class="es-nav">
