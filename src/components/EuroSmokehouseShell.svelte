@@ -1,9 +1,14 @@
 <script lang="ts">
   import { SMOKEHOUSE, SMOKEHOUSE_PRODUCTS } from '../data/smokehouse';
+  import { mountSmokehouseSmoke } from '../lib/smokehouseTitleSmoke';
 
   let { baseUrl = '/' }: { baseUrl?: string } = $props();
   const normBase = $derived(baseUrl.replace(/\/+$/, ''));
   const asset = (rel: string) => `${normBase}/${rel.replace(/^\/+/, '')}`;
+
+  let heroEl = $state<HTMLElement | null>(null);
+  let titleEl = $state<HTMLHeadingElement | null>(null);
+  let smokeCanvasEl = $state<HTMLCanvasElement | null>(null);
 
   let menuOpen = $state(false);
   let name = $state('');
@@ -19,6 +24,11 @@
       menuOpen = false;
     }
   }
+
+  $effect(() => {
+    if (typeof window === 'undefined' || !smokeCanvasEl || !heroEl || !titleEl) return;
+    return mountSmokehouseSmoke(smokeCanvasEl, heroEl, titleEl);
+  });
 
   function submitEnquiry(e: SubmitEvent) {
     e.preventDefault();
@@ -46,6 +56,9 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
+<!-- PERSISTENT TOP-OF-PAGE GATHERED SMOKE CANOPY VEIL -->
+<div class="es-ceiling-haze" aria-hidden="true"></div>
+
 <!-- MINIMAL CORNER CHROME -->
 <header class="es-nav">
   <button
@@ -63,7 +76,7 @@
 
 <!-- 01 · FULL-BLEED MOODY SMOKEHOUSE HERO -->
 <main>
-  <section class="es-hero" id="top" aria-label="Euro Smokehouse Melbourne">
+  <section class="es-hero" id="top" bind:this={heroEl} aria-label="Euro Smokehouse Melbourne">
     <div class="es-hero__media" aria-hidden="true">
       <img
         src={asset('images/hero-curing-room.jpg')}
@@ -74,9 +87,12 @@
       />
     </div>
 
+    <!-- LIVE RISING BEECHWOOD SMOKE CANVAS (Peels off EURO SMOKEHOUSE & pools at top ceiling) -->
+    <canvas bind:this={smokeCanvasEl} class="es-smoke-canvas" aria-hidden="true"></canvas>
+
     <div class="es-hero__content">
       <p class="es-hero__kicker">MELBOURNE · SMALL-BATCH WOODFIRE SMOKEHOUSE</p>
-      <h1 class="es-hero__title">EURO<br />SMOKEHOUSE</h1>
+      <h1 class="es-hero__title es-hero__title--smoke" bind:this={titleEl}>EURO<br />SMOKEHOUSE</h1>
 
       <div class="es-hero__foot">
         <p class="es-hero__sub">EUROPEAN BEECHWOOD · CURED SMALLGOODS · WHOLESALE &amp; TRADE</p>
