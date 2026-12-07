@@ -2,10 +2,10 @@ export const SMOKEHOUSE = {
   name: 'Euro Smokehouse',
   domain: 'eurosmokehouse.com.au',
   previewUrl: 'https://eurosmokehouse.digitalworldau.com/',
+  tagline:
+    'Artisan techniques. Traditional, generational knowledge…finest cuts for your home or business.',
   city: 'Melbourne, VIC',
   email: 'trade@eurosmokehouse.com.au',
-  sisterSiteUrl: 'https://cevapi.digitalworldau.com/',
-  sisterSiteName: 'The Ćevapi Project',
 } as const;
 
 export const SMOKEHOUSE_PRODUCTS = [
@@ -13,30 +13,25 @@ export const SMOKEHOUSE_PRODUCTS = [
     num: '01',
     name: 'Suho Meso',
     spec: 'Dry-cured prime beef, cold-smoked slowly over seasoned European beechwood.',
-    tag: 'COLD SMOKE · BEEF',
   },
   {
     num: '02',
     name: 'Smoked Pork Ribs',
-    spec: 'Hand-rubbed, brine-cured racks finished over clean hardwood embers.',
-    tag: 'HARDWOOD · RIBS',
+    spec: 'Hand-rubbed, brine-cured pork racks finished over clean hardwood embers.',
   },
   {
     num: '03',
     name: 'Traditional Smoked Sausages',
-    spec: 'Natural casing smallgoods — coarse cut, balanced spice, zero shortcuts.',
-    tag: 'NATURAL CASING',
+    spec: 'Natural casing European smallgoods — coarse cut, balanced spice, slow woodfire smoke.',
   },
   {
     num: '04',
     name: 'Smoked Neck & Bacon',
-    spec: 'Slow-cured European-style cuts hung in small batches for deep mahogany bark.',
-    tag: 'SMALL BATCH',
+    spec: 'Generational dry-cure pork neck and streaky bacon hung for deep mahogany bark.',
   },
   {
     num: '05',
-    name: 'Custom Trade Smoking',
-    spec: 'Dedicated chamber runs for Melbourne restaurants, delis, and hospitality groups.',
-    tag: 'WHOLESALE · B2B',
+    name: 'Custom Trade & Home Cuts',
+    spec: 'Small-batch wholesale runs for Melbourne venues, butcheries, delis, and home tables.',
   },
 ] as const;

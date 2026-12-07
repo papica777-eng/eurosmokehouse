@@ -1,49 +1,33 @@
 <script lang="ts">
   import { SMOKEHOUSE, SMOKEHOUSE_PRODUCTS } from '../data/smokehouse';
-  import {
-    mountSmokehouseSmoke,
-    mountSwayingLukankiBg,
-    mountTapSmokeOverlay,
-  } from '../lib/smokehouseTitleSmoke';
 
   let { baseUrl = '/' }: { baseUrl?: string } = $props();
   const normBase = $derived(baseUrl.replace(/\/+$/, ''));
   const asset = (rel: string) => `${normBase}/${rel.replace(/^\/+/, '')}`;
 
-  let heroEl = $state<HTMLElement | null>(null);
-  let titleEl = $state<HTMLHeadingElement | null>(null);
-  let bgCanvasEl = $state<HTMLCanvasElement | null>(null);
-  let smokeCanvasEl = $state<HTMLCanvasElement | null>(null);
-  let tapCanvasEl = $state<HTMLCanvasElement | null>(null);
+  let smokeVideoEl = $state<HTMLVideoElement | null>(null);
 
-  let menuOpen = $state(false);
   let name = $state('');
-  let venue = $state('');
   let email = $state('');
   let phone = $state('');
   let notes = $state('');
   let statusMsg = $state('');
   let statusOk = $state(false);
 
-  function handleKeydown(e: KeyboardEvent) {
-    if (e.key === 'Escape') {
-      menuOpen = false;
-    }
-  }
-
+  // Slow down real filmed smoke video to 0.5x for heavy, authentic smokehouse drift
   $effect(() => {
-    if (typeof window === 'undefined' || !heroEl) return;
-    const cleanups: Array<() => void> = [];
-    if (bgCanvasEl) {
-      cleanups.push(mountSwayingLukankiBg(bgCanvasEl, heroEl, asset('images/hero-curing-room.jpg')));
-    }
-    if (smokeCanvasEl && titleEl) {
-      cleanups.push(mountSmokehouseSmoke(smokeCanvasEl, heroEl, titleEl));
-    }
-    if (tapCanvasEl) {
-      cleanups.push(mountTapSmokeOverlay(tapCanvasEl));
-    }
-    return () => cleanups.forEach((fn) => fn());
+    const vid = smokeVideoEl;
+    if (!vid || typeof window === 'undefined') return;
+    const applySlowSmoke = () => {
+      vid.playbackRate = 0.5;
+    };
+    applySlowSmoke();
+    vid.addEventListener('loadedmetadata', applySlowSmoke);
+    vid.addEventListener('play', applySlowSmoke);
+    return () => {
+      vid.removeEventListener('loadedmetadata', applySlowSmoke);
+      vid.removeEventListener('play', applySlowSmoke);
+    };
   });
 
   function submitEnquiry(e: SubmitEvent) {
@@ -61,243 +45,203 @@
       return;
     }
     statusOk = true;
-    statusMsg = `Enquiry logged for ${venue.trim() || cleanName}. We will reply directly from Melbourne.`;
+    statusMsg = `Enquiry received from ${cleanName}. We will respond shortly from Melbourne.`;
     name = '';
-    venue = '';
     email = '';
     phone = '';
     notes = '';
   }
 </script>
 
-<svelte:window onkeydown={handleKeydown} />
-
-<!-- PERSISTENT TOP-OF-PAGE GATHERED SMOKE CANOPY VEIL -->
-<div class="es-ceiling-haze" aria-hidden="true"></div>
-
-<!-- SUBTLE CLICK / TAP EVAPORATING SMOKE CURSOR FEEDBACK (0% CPU when idle) -->
-<canvas bind:this={tapCanvasEl} class="es-tap-smoke" aria-hidden="true"></canvas>
-
-<!-- MINIMAL CORNER CHROME -->
-<header class="es-nav">
-  <button
-    type="button"
-    class="es-nav-btn"
-    aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-    aria-expanded={menuOpen}
-    onclick={() => (menuOpen = !menuOpen)}
-  >
-    {menuOpen ? 'CLOSE' : 'MENU'}
-  </button>
-
-  <a href="#wholesale" class="es-nav-cta">WHOLESALE</a>
+<!-- STICKY MINIMAL ARCHITECTURAL HEADER BAR -->
+<header class="es-topbar">
+  <div class="es-wrap es-topbar__inner">
+    <a href="#top" class="es-topbar__brand">EURO SMOKEHOUSE</a>
+    <nav class="es-topbar__nav" aria-label="Primary">
+      <a href="#the-factory">FACTORY</a>
+      <a href="#what-we-smoke">RANGE</a>
+      <a href="#wholesale">WHOLESALE</a>
+    </nav>
+  </div>
 </header>
 
-<!-- 01 · FULL-BLEED MOODY SMOKEHOUSE HERO -->
 <main>
-  <section class="es-hero" id="top" bind:this={heroEl} aria-label="Euro Smokehouse Melbourne">
-    <div class="es-hero__media" aria-hidden="true">
-      <img
-        src={asset('images/hero-curing-room.jpg')}
-        alt=""
-        width="1408"
-        height="1056"
-        loading="eager"
-      />
-      <canvas bind:this={bgCanvasEl} class="es-hero__sway-canvas"></canvas>
-    </div>
+  <!-- 01 · HERO WITH REAL SLOW-MOTION SMOKE VIDEO + mix-blend-mode: screen -->
+  <section class="es-hero" id="top" aria-label="Euro Smokehouse Melbourne">
+    <img
+      src={asset('images/hero-curing-room.jpg')}
+      class="es-hero__bg"
+      alt="Inside the Euro Smokehouse curing chamber with hanging smoked ribs and sausages"
+      width="1408"
+      height="1056"
+      loading="eager"
+    />
 
-    <!-- LIVE RISING BEECHWOOD SMOKE CANVAS (Peels off EURO SMOKEHOUSE & pools at top ceiling) -->
-    <canvas bind:this={smokeCanvasEl} class="es-smoke-canvas" aria-hidden="true"></canvas>
+    <video
+      bind:this={smokeVideoEl}
+      class="es-smoke-overlay"
+      autoplay
+      loop
+      muted
+      playsinline
+      preload="auto"
+      aria-hidden="true"
+    >
+      <source src={asset('media/smoke.mp4')} type="video/mp4" />
+    </video>
+
+    <div class="es-hero__vignette" aria-hidden="true"></div>
 
     <div class="es-hero__content">
+      <h1 class="es-hero__title">EURO SMOKEHOUSE</h1>
       <p class="es-hero__kicker">MELBOURNE · SMALL-BATCH WOODFIRE SMOKEHOUSE</p>
-      <h1 class="es-hero__title es-hero__title--smoke" bind:this={titleEl}>EURO<br />SMOKEHOUSE</h1>
-
-      <div class="es-hero__foot">
-        <p class="es-hero__sub">EUROPEAN BEECHWOOD · CURED SMALLGOODS · WHOLESALE &amp; TRADE</p>
-        <a href="#the-factory" class="es-hero__scroll">EXPLORE ↓</a>
-      </div>
+      <p class="es-hero__tagline">{SMOKEHOUSE.tagline}</p>
+      <a href="#the-factory" class="es-hero__cta">EXPLORE ↓</a>
     </div>
   </section>
 
-  <!-- 02 · THE FACTORY (EDITORIAL PHOTOGRAPHY PLATES) -->
-  <section class="es-section es-section--bordered" id="the-factory" aria-labelledby="factory-heading">
+  <!-- 02 · THE FACTORY (3-COLUMN SQUARE ARCHITECTURAL PHOTO GRID) -->
+  <section class="es-section" id="the-factory" aria-labelledby="factory-heading">
     <div class="es-wrap">
       <div class="es-head">
-        <div>
-          <span class="es-head__kicker">01 · THE FACTORY</span>
-          <h2 id="factory-heading">Steel, Beechwood<br />&amp; Time.</h2>
-        </div>
-        <p>
-          Purpose-built commercial smokehouse chambers in Melbourne. Real hardwood smoke, controlled
-          humidity, and traditional European curing with zero shortcuts.
-        </p>
+        <span class="es-head__kicker">01 · THE FACTORY</span>
+        <h2 id="factory-heading">Steel, Beechwood &amp; Time.</h2>
       </div>
 
-      <div class="es-plates">
-        <figure class="es-plate">
-          <div class="es-plate__frame">
+      <div class="es-triptych">
+        <figure class="es-shot">
+          <div class="es-shot__frame">
             <img
-              src={asset('images/plate-goran-smokehouse.webp')}
-              alt="Inside the Euro Smokehouse curing chamber in Melbourne"
+              src={asset('images/plate-chambers.jpg')}
+              alt="Stainless steel curing racks filled with hanging smoked smallgoods"
               width="900"
-              height="675"
-              loading="lazy"
-            />
-          </div>
-          <figcaption>
-            <span>01 · THE SMOKEHOUSE</span>
-            <strong>Melbourne Facility · Ready for Production</strong>
-          </figcaption>
-        </figure>
-
-        <figure class="es-plate es-plate--offset">
-          <div class="es-plate__frame">
-            <img
-              src={asset('images/plate-beechwood.jpg')}
-              alt="Seasoned split European beechwood logs over glowing embers in steel firebox"
-              width="1200"
               height="900"
               loading="lazy"
             />
+            <span class="es-shot__idx">1)</span>
           </div>
-          <figcaption>
-            <span>02 · BEECHWOOD FIRE</span>
-            <strong>Clean Hardwood Embers · Natural Smoke</strong>
-          </figcaption>
+          <figcaption>THE CHAMBERS · CONTROLLED WOODFIRE CURE</figcaption>
         </figure>
 
-        <figure class="es-plate es-plate--wide">
-          <div class="es-plate__frame">
+        <figure class="es-shot">
+          <div class="es-shot__frame">
             <img
-              src={asset('images/hero-curing-room.jpg')}
-              alt="Stainless steel racks of hanging smoked sausages and pork ribs in the curing room"
-              width="1408"
-              height="1056"
+              src={asset('images/plate-beechwood.jpg')}
+              alt="Seasoned European beechwood logs burning over glowing embers inside steel firebox"
+              width="900"
+              height="900"
               loading="lazy"
             />
+            <span class="es-shot__idx">2)</span>
           </div>
-          <figcaption>
-            <span>03 · THE CHAMBERS</span>
-            <strong>Small-Batch Hanging Racks · Controlled Cure</strong>
-          </figcaption>
+          <figcaption>BEECHWOOD FIRE · CLEAN HARDWOOD EMBERS</figcaption>
+        </figure>
+
+        <figure class="es-shot">
+          <div class="es-shot__frame">
+            <img
+              src={asset('images/plate-smoked-ribs.jpg')}
+              alt="Smoked pork ribs and traditional natural-casing sausages hanging on racks"
+              width="900"
+              height="900"
+              loading="lazy"
+            />
+            <span class="es-shot__idx">3)</span>
+          </div>
+          <figcaption>FINEST CUTS · HOME &amp; HOSPITALITY</figcaption>
         </figure>
       </div>
     </div>
   </section>
 
-  <!-- 03 · WHAT WE SMOKE (ARCHITECTURAL SPEC TABLE — ZERO CART CLUTTER) -->
+  <!-- 03 · WHAT WE SMOKE (3-COLUMN BORDERED INDUSTRIAL RANGE CARDS) -->
   <section class="es-section es-section--bordered" id="what-we-smoke" aria-labelledby="smoke-heading">
     <div class="es-wrap">
       <div class="es-head">
-        <div>
-          <span class="es-head__kicker">02 · SMALL-BATCH RANGE</span>
-          <h2 id="smoke-heading">What We Smoke</h2>
-        </div>
-        <p>
-          Produced strictly in small batches for hospitality venues, independent delis, and custom
-          wholesale partners across Victoria.
-        </p>
+        <span class="es-head__kicker">02 · SMALL-BATCH RANGE</span>
+        <h2 id="smoke-heading">What We Smoke</h2>
       </div>
 
-      <table class="es-table">
-        <tbody>
-          {#each SMOKEHOUSE_PRODUCTS as item (item.num)}
-            <tr>
-              <td class="es-table__num">{item.num}</td>
-              <th class="es-table__name" scope="row">{item.name}</th>
-              <td class="es-table__spec">{item.spec}</td>
-              <td class="es-table__tag">{item.tag}</td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
+      <div class="es-cards">
+        {#each SMOKEHOUSE_PRODUCTS as item (item.num)}
+          <article class="es-card">
+            <span class="es-card__num">{item.num}</span>
+            <div class="es-card__body">
+              <h3>{item.name}</h3>
+              <p>{item.spec}</p>
+            </div>
+          </article>
+        {/each}
+      </div>
     </div>
   </section>
 
-  <!-- 04 · WHOLESALE & TRADE ENQUIRY -->
+  <!-- 04 · WHOLESALE & RETAIL ENQUIRIES (DARK MONOLITHIC FORM) -->
   <section class="es-section es-section--bordered" id="wholesale" aria-labelledby="trade-heading">
-    <div class="es-wrap">
-      <div class="es-trade-card">
+    <div class="es-wrap es-wholesale">
+      <div class="es-wholesale__info">
         <div>
-          <span class="es-trade-card__kicker">03 · WHOLESALE &amp; TRADE</span>
+          <span class="es-head__kicker">03 · WHOLESALE &amp; TRADE</span>
           <h2 id="trade-heading">Supply Your Venue.</h2>
-          <p>
-            Supplying restaurants, butcheries, and specialty grocers across Melbourne. Reach out for
-            trade tasting samples, wholesale pricing, or custom chamber runs.
-          </p>
-          <div class="es-trade-card__meta">
-            <span>{SMOKEHOUSE.domain.toUpperCase()}</span>
-            <span>{SMOKEHOUSE.city.toUpperCase()}</span>
-            <span>{SMOKEHOUSE.email.toUpperCase()}</span>
-          </div>
+          <p class="es-wholesale__lead">{SMOKEHOUSE.tagline}</p>
         </div>
 
-        <form class="es-form" onsubmit={submitEnquiry} novalidate>
-          <div class="es-form__row">
-            <label>
-              <span>YOUR NAME *</span>
-              <input type="text" placeholder="Full name" bind:value={name} required />
-            </label>
-            <label>
-              <span>VENUE / BUSINESS</span>
-              <input type="text" placeholder="Restaurant, deli, or group" bind:value={venue} />
-            </label>
-          </div>
-
-          <div class="es-form__row">
-            <label>
-              <span>EMAIL *</span>
-              <input type="email" placeholder="you@venue.com.au" bind:value={email} required />
-            </label>
-            <label>
-              <span>PHONE</span>
-              <input type="tel" placeholder="04XX XXX XXX" bind:value={phone} />
-            </label>
-          </div>
-
-          <label>
-            <span>WHAT ARE YOU LOOKING FOR?</span>
-            <textarea
-              placeholder="Suho meso, smoked ribs, sausages, or custom wholesale smoking..."
-              bind:value={notes}
-            ></textarea>
-          </label>
-
-          <button type="submit" class="es-form__submit">REQUEST TRADE INFO →</button>
-
-          {#if statusMsg}
-            <p class="es-form__status" class:is-ok={statusOk} role="status">{statusMsg}</p>
-          {/if}
-        </form>
+        <div class="es-wholesale__meta">
+          <span>PRIMESAFE &amp; HACCP STANDARDS ·</span>
+          <span>{SMOKEHOUSE.city.toUpperCase()} ·</span>
+          <a href={`mailto:${SMOKEHOUSE.email}`}>{SMOKEHOUSE.email.toUpperCase()}</a>
+        </div>
       </div>
+
+      <form class="es-form" onsubmit={submitEnquiry} novalidate>
+        <input
+          type="text"
+          aria-label="Name or Venue"
+          placeholder="Name / Business"
+          bind:value={name}
+          required
+        />
+
+        <div class="es-form__row">
+          <input
+            type="email"
+            aria-label="Email"
+            placeholder="Email"
+            bind:value={email}
+            required
+          />
+          <input
+            type="tel"
+            aria-label="Phone"
+            placeholder="Phone"
+            bind:value={phone}
+          />
+        </div>
+
+        <textarea
+          rows="3"
+          aria-label="Message"
+          placeholder="Message — wholesale supply, custom smoking, or home cuts..."
+          bind:value={notes}
+        ></textarea>
+
+        <button type="submit" class="es-form__submit">REQUEST TRADE INFO →</button>
+
+        {#if statusMsg}
+          <p class="es-form__status" class:is-ok={statusOk} role="status">{statusMsg}</p>
+        {/if}
+      </form>
     </div>
   </section>
 </main>
 
-<!-- 05 · CLEAN MINIMAL FOOTER -->
+<!-- 05 · CLEAN INDEPENDENT FOOTER (Zero links to The Cevapi Project) -->
 <footer class="es-footer">
   <div class="es-wrap es-footer__inner">
     <span class="es-footer__brand">EURO SMOKEHOUSE</span>
     <div class="es-footer__links">
       <span>{SMOKEHOUSE.city}</span>
       <a href={`mailto:${SMOKEHOUSE.email}`}>{SMOKEHOUSE.email}</a>
-      <a href={SMOKEHOUSE.sisterSiteUrl} target="_blank" rel="noopener noreferrer">
-        {SMOKEHOUSE.sisterSiteName} ↗
-      </a>
     </div>
   </div>
 </footer>
-
-<!-- MINIMAL FULL-SCREEN MENU OVERLAY -->
-{#if menuOpen}
-  <div class="es-menu-overlay" role="dialog" aria-modal="true" aria-label="Site navigation">
-    <nav class="es-menu-overlay__nav">
-      <a href="#top" onclick={() => (menuOpen = false)}>01 · Top</a>
-      <a href="#the-factory" onclick={() => (menuOpen = false)}>02 · The Factory</a>
-      <a href="#what-we-smoke" onclick={() => (menuOpen = false)}>03 · What We Smoke</a>
-      <a href="#wholesale" onclick={() => (menuOpen = false)}>04 · Wholesale</a>
-    </nav>
-  </div>
-{/if}
