@@ -23,6 +23,7 @@ test('Astro static build outputs clean Euro Smokehouse landing page with all edi
   assert.doesNotMatch(html, /\+ Add|Add to Cart|YUGOSLAV/i);
   for (const rel of [
     'CNAME',
+    '.nojekyll',
     'images/hero-curing-room.jpg',
     'images/plate-beechwood.jpg',
     'images/plate-goran-smokehouse.webp',
