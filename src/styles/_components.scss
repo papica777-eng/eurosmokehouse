@@ -1,0 +1,540 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+/* TOP MINIMAL EDITORIAL CHROME */
+.es-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: clamp(1rem, 2.2vw, 1.5rem) clamp(1.2rem, 3.5vw, 2.8rem);
+  background: linear-gradient(180deg, rgba(17, 16, 16, 0.86) 0%, rgba(17, 16, 16, 0) 100%);
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
+}
+
+.es-nav-btn,
+.es-nav-cta {
+  @include mono-kicker;
+  @include focus-ring;
+  padding: 0.52rem 1.05rem;
+  border-radius: $radius-pill;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.es-nav-btn {
+  background: rgba(17, 16, 16, 0.72);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(239, 233, 223, 0.28);
+  color: $color-bone;
+
+  &:hover {
+    border-color: $color-ember;
+    color: $color-ember;
+  }
+}
+
+.es-nav-cta {
+  background: $color-ember;
+  border: 1px solid $color-ember;
+  color: $color-ink;
+
+  &:hover {
+    background: $color-bone;
+    border-color: $color-bone;
+  }
+}
+
+/* FULL-BLEED MOODY SMOKEHOUSE HERO */
+.es-hero {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: clamp(5rem, 10vw, 8rem) clamp(1.2rem, 3.5vw, 2.8rem) clamp(2.4rem, 5vw, 4rem);
+  overflow: hidden;
+  background: $color-smoke;
+
+  &__media {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 42%;
+      transform: scale(1.04);
+      animation: es-slow-breathe 26s ease-in-out infinite alternate;
+      filter: brightness(0.66) contrast(1.08);
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 50% 44%, rgba(17, 16, 16, 0.18) 0%, rgba(17, 16, 16, 0.76) 78%),
+        linear-gradient(180deg, rgba(17, 16, 16, 0.45) 0%, rgba(17, 16, 16, 0.15) 42%, rgba(17, 16, 16, 0.94) 100%);
+    }
+  }
+
+  &__content {
+    position: relative;
+    z-index: 2;
+    width: min($container-max, 100%);
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+  }
+
+  &__kicker {
+    @include mono-kicker;
+    color: $color-ember;
+    margin: 0;
+  }
+
+  &__title {
+    margin: 0;
+    font-family: $font-display;
+    font-size: clamp(3.3rem, 9.2vw, 7.6rem);
+    font-weight: 600;
+    line-height: 0.92;
+    letter-spacing: -0.02em;
+    color: $color-bone;
+    text-transform: uppercase;
+  }
+
+  &__foot {
+    margin-top: 0.9rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid rgba(239, 233, 223, 0.2);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  &__sub {
+    @include mono-kicker;
+    color: $color-bone-muted;
+    margin: 0;
+    letter-spacing: 0.16em;
+  }
+
+  &__scroll {
+    @include mono-kicker;
+    text-decoration: none;
+    color: $color-ember;
+
+    &:hover {
+      color: $color-bone;
+    }
+  }
+}
+
+@keyframes es-slow-breathe {
+  from {
+    transform: scale(1.03);
+  }
+  to {
+    transform: scale(1.1);
+  }
+}
+
+/* SECTION HEADERS */
+.es-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  margin-bottom: clamp(2rem, 4.5vw, 3.6rem);
+
+  &__kicker {
+    @include mono-kicker;
+    color: $color-ember;
+    display: block;
+    margin-bottom: 0.55rem;
+  }
+
+  h2 {
+    margin: 0;
+    font-family: $font-display;
+    font-size: clamp(2.3rem, 5vw, 4.1rem);
+    font-weight: 600;
+    line-height: 0.96;
+    letter-spacing: -0.015em;
+    color: $color-bone;
+  }
+
+  p {
+    margin: 0;
+    max-width: 44ch;
+    color: $color-bone-muted;
+    font-size: 0.96rem;
+  }
+}
+
+/* EDITORIAL PHOTO PLATES */
+.es-plates {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: clamp(1.2rem, 3vw, 2.4rem);
+  align-items: start;
+
+  @media (max-width: 860px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.es-plate {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+
+  &--offset {
+    margin-top: clamp(0rem, 5vw, 4.5rem);
+
+    @media (max-width: 860px) {
+      margin-top: 0;
+    }
+  }
+
+  &--wide {
+    grid-column: 1 / -1;
+    margin-top: clamp(0.5rem, 2vw, 1.5rem);
+
+    .es-plate__frame {
+      aspect-ratio: 21 / 9;
+
+      @media (max-width: 720px) {
+        aspect-ratio: 16 / 10;
+      }
+    }
+  }
+
+  &__frame {
+    position: relative;
+    overflow: hidden;
+    border-radius: $radius-sm;
+    background: $color-smoke-elevated;
+    border: 1px solid $color-bone-faint;
+    aspect-ratio: 4 / 3;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    &:hover img {
+      transform: scale(1.03);
+    }
+  }
+
+  figcaption {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding-top: 0.25rem;
+    border-top: 1px solid $color-bone-faint;
+
+    span {
+      @include mono-kicker;
+      color: $color-ember;
+      font-size: 0.64rem;
+    }
+
+    strong {
+      font-family: $font-sans;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: $color-bone-muted;
+    }
+  }
+}
+
+/* ARCHITECTURAL SMOKEHOUSE INDEX TABLE (Zero e-commerce cart clutter) */
+.es-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  tr {
+    border-top: 1px solid $color-bone-faint;
+    transition: background 0.16s ease;
+
+    &:last-child {
+      border-bottom: 1px solid $color-bone-faint;
+    }
+
+    &:hover {
+      background: rgba(239, 233, 223, 0.025);
+    }
+  }
+
+  th,
+  td {
+    padding: clamp(1.1rem, 2.4vw, 1.65rem) 0.6rem;
+    text-align: left;
+    vertical-align: baseline;
+  }
+
+  &__num {
+    @include mono-kicker;
+    color: $color-ember;
+    width: 3.5rem;
+  }
+
+  &__name {
+    font-family: $font-display;
+    font-size: clamp(1.45rem, 2.8vw, 2.1rem);
+    font-weight: 600;
+    color: $color-bone;
+    letter-spacing: 0.01em;
+    padding-right: 1.5rem;
+  }
+
+  &__spec {
+    color: $color-bone-muted;
+    font-size: 0.94rem;
+  }
+
+  &__tag {
+    @include mono-kicker;
+    font-size: 0.62rem;
+    color: rgba(239, 233, 223, 0.55);
+    text-align: right;
+    white-space: nowrap;
+
+    @media (max-width: 720px) {
+      display: none;
+    }
+  }
+}
+
+/* WHOLESALE & TRADE ENQUIRY CARD (Bone editorial contrast) */
+.es-trade-card {
+  background: $color-bone;
+  color: $color-ink;
+  border-radius: $radius-md;
+  padding: clamp(2rem, 5vw, 4rem);
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: clamp(2rem, 4.5vw, 4rem);
+  align-items: start;
+
+  @media (max-width: 860px) {
+    grid-template-columns: 1fr;
+  }
+
+  &__kicker {
+    @include mono-kicker;
+    color: $color-ember-deep;
+    display: block;
+    margin-bottom: 0.6rem;
+  }
+
+  h2 {
+    margin: 0 0 1rem;
+    font-family: $font-display;
+    font-size: clamp(2.2rem, 4.4vw, 3.4rem);
+    font-weight: 600;
+    line-height: 0.96;
+    color: $color-ink;
+  }
+
+  p {
+    margin: 0 0 1.4rem;
+    color: rgba(17, 16, 16, 0.74);
+    max-width: 40ch;
+  }
+
+  &__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding-top: 1.1rem;
+    border-top: 1px solid rgba(17, 16, 16, 0.16);
+    @include mono-kicker;
+    font-size: 0.64rem;
+    color: rgba(17, 16, 16, 0.68);
+  }
+}
+
+.es-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+
+  &__row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem;
+
+    @media (max-width: 560px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+
+    span {
+      @include mono-kicker;
+      font-size: 0.6rem;
+      color: rgba(17, 16, 16, 0.68);
+    }
+  }
+
+  input,
+  textarea {
+    width: 100%;
+    padding: 0.78rem 0.9rem;
+    border: 1.5px solid rgba(17, 16, 16, 0.24);
+    border-radius: $radius-sm;
+    background: rgba(255, 255, 255, 0.72);
+    color: $color-ink;
+    font-size: 0.92rem;
+    transition: border-color 0.16s ease, background 0.16s ease;
+
+    &:focus {
+      outline: none;
+      border-color: $color-ember-deep;
+      background: #ffffff;
+    }
+  }
+
+  textarea {
+    min-height: 92px;
+    resize: vertical;
+  }
+
+  &__submit {
+    @include mono-kicker;
+    @include focus-ring;
+    margin-top: 0.35rem;
+    padding: 0.92rem 1.5rem;
+    background: $color-ink;
+    color: $color-bone;
+    border: none;
+    border-radius: $radius-sm;
+    cursor: pointer;
+    align-self: flex-start;
+    transition: background 0.16s ease, color 0.16s ease;
+
+    &:hover {
+      background: $color-ember-deep;
+      color: #ffffff;
+    }
+  }
+
+  &__status {
+    margin: 0.2rem 0 0;
+    @include mono-kicker;
+    font-size: 0.66rem;
+    letter-spacing: 0.1em;
+    color: #8f1d1d;
+
+    &.is-ok {
+      color: #165f3d;
+    }
+  }
+}
+
+/* CLEAN MINIMAL FOOTER */
+.es-footer {
+  border-top: 1px solid $color-bone-faint;
+  padding: clamp(2.5rem, 5vw, 4rem) 0;
+
+  &__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.2rem;
+  }
+
+  &__brand {
+    font-family: $font-display;
+    font-size: 1.45rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  &__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.4rem;
+    @include mono-kicker;
+    font-size: 0.64rem;
+    color: $color-bone-muted;
+
+    a {
+      text-decoration: none;
+
+      &:hover {
+        color: $color-ember;
+      }
+    }
+  }
+}
+
+/* FULL-SCREEN MINIMAL MENU OVERLAY */
+.es-menu-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(14, 13, 13, 0.96);
+  backdrop-filter: blur(12px);
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+
+  &__nav {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.2rem;
+
+    a {
+      font-family: $font-display;
+      font-size: clamp(2.2rem, 5.5vw, 4rem);
+      font-weight: 600;
+      text-decoration: none;
+      color: $color-bone;
+      letter-spacing: 0.02em;
+      transition: color 0.16s ease;
+
+      &:hover {
+        color: $color-ember;
+      }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .es-hero__media img {
+    animation: none;
+  }
+}

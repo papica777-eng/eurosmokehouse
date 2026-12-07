@@ -1,0 +1,10 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import EuroSmokehouseShell from '../components/EuroSmokehouseShell.svelte';
+
+const baseUrl = import.meta.env.BASE_URL || '/';
+---
+
+<BaseLayout>
+  <EuroSmokehouseShell client:load baseUrl={baseUrl} />
+</BaseLayout>

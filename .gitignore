@@ -1,0 +1,4 @@
+node_modules/
+.astro/
+rust-engine/target/
+.DS_Store

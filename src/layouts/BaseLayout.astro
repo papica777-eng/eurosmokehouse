@@ -1,0 +1,64 @@
+---
+import { SMOKEHOUSE } from '../data/smokehouse';
+import '../styles/main.scss';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = `${SMOKEHOUSE.name} — Melbourne`,
+  description = 'Small-batch European woodfire smokehouse in Melbourne. Beechwood smoked beef (suho meso), ribs, traditional smallgoods, and wholesale trade supply.',
+} = Astro.props;
+
+const base = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '');
+const asset = (rel: string) => `${base}/${rel.replace(/^\/+/, '')}`;
+const canonicalUrl = `${Astro.site?.toString().replace(/\/+$/, '') || ''}${base}/`;
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'FoodEstablishment',
+  name: SMOKEHOUSE.name,
+  description,
+  url: canonicalUrl,
+  email: SMOKEHOUSE.email,
+  address: {
+    '@type': 'PostalAddress',
+    addressLocality: 'Melbourne',
+    addressRegion: 'VIC',
+    addressCountry: 'AU',
+  },
+};
+---
+
+<!doctype html>
+<html lang="en-AU">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href={asset('favicon.svg')} />
+    <meta name="theme-color" content="#111010" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={`${canonicalUrl}images/hero-curing-room.jpg`} />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+
+    <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

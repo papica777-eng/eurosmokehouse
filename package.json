@@ -1,0 +1,24 @@
+{
+  "name": "eurosmokehouse",
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Euro Smokehouse Melbourne — Small-Batch Beechwood Smokehouse & Wholesale Trade (Astro 5 + Svelte 5 + Dart Sass + Rust/Wasm)",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "test": "node --test tests/smoke.test.mjs",
+    "wasm:build": "cargo build --manifest-path rust-engine/Cargo.toml --target wasm32-unknown-unknown --release && node -e \"require('fs').copyFileSync('rust-engine/target/wasm32-unknown-unknown/release/smokehouse_engine.wasm','public/wasm/smokehouse_engine.wasm')\""
+  },
+  "dependencies": {
+    "@astrojs/svelte": "^7.0.0",
+    "astro": "^5.5.0",
+    "svelte": "^5.25.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "sass": "^1.85.0",
+    "typescript": "^5.8.0"
+  }
+}
