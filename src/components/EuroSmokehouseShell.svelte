@@ -1,6 +1,6 @@
 <script lang="ts">
   import { SMOKEHOUSE, SMOKEHOUSE_PRODUCTS } from '../data/smokehouse';
-  import { mountSmokehouseSmoke } from '../lib/smokehouseTitleSmoke';
+  import { mountSmokehouseSmoke, mountSwayingLukankiBg } from '../lib/smokehouseTitleSmoke';
 
   let { baseUrl = '/' }: { baseUrl?: string } = $props();
   const normBase = $derived(baseUrl.replace(/\/+$/, ''));
@@ -8,6 +8,7 @@
 
   let heroEl = $state<HTMLElement | null>(null);
   let titleEl = $state<HTMLHeadingElement | null>(null);
+  let bgCanvasEl = $state<HTMLCanvasElement | null>(null);
   let smokeCanvasEl = $state<HTMLCanvasElement | null>(null);
 
   let menuOpen = $state(false);
@@ -26,8 +27,15 @@
   }
 
   $effect(() => {
-    if (typeof window === 'undefined' || !smokeCanvasEl || !heroEl || !titleEl) return;
-    return mountSmokehouseSmoke(smokeCanvasEl, heroEl, titleEl);
+    if (typeof window === 'undefined' || !heroEl) return;
+    const cleanups: Array<() => void> = [];
+    if (bgCanvasEl) {
+      cleanups.push(mountSwayingLukankiBg(bgCanvasEl, heroEl, asset('images/hero-curing-room.jpg')));
+    }
+    if (smokeCanvasEl && titleEl) {
+      cleanups.push(mountSmokehouseSmoke(smokeCanvasEl, heroEl, titleEl));
+    }
+    return () => cleanups.forEach((fn) => fn());
   });
 
   function submitEnquiry(e: SubmitEvent) {
@@ -85,6 +93,7 @@
         height="1056"
         loading="eager"
       />
+      <canvas bind:this={bgCanvasEl} class="es-hero__sway-canvas"></canvas>
     </div>
 
     <!-- LIVE RISING BEECHWOOD SMOKE CANVAS (Peels off EURO SMOKEHOUSE & pools at top ceiling) -->

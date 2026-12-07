@@ -1,8 +1,11 @@
 /**
- * Atmospheric Beechwood Smoke Typography & Ceiling-Gathering Engine for Euro Smokehouse.
- * Samples exact letter-stroke coordinates from the real `EURO / SMOKEHOUSE` heading,
- * emits delicate curling smoke wisps directly off every letter, drifts them upward with
- * organic turbulence + rare warm embers, and pools the smoke softly along the top ceiling.
+ * Photorealistic Cinemagraph & Beechwood Smoke Engine for Euro Smokehouse.
+ * 1. Background Hero Cinemagraph: Keeps walls, windows, ceiling & steel rack frames 100% still
+ *    while applying realistic hook-anchored pendulum sway (0px at top hook -> organic swing at
+ *    bottom tip, with gentle curing-room ventilation gusts sweeping across individual columns)
+ *    strictly inside the hanging lukanki / sausage & rib zones of `hero-curing-room.jpg`.
+ * 2. Live Smoke Typography: Samples real pixel strokes from `EURO / SMOKEHOUSE`, emits curling
+ *    woodsmoke & rare warm embers off every letter, and pools the smoke along the top ceiling.
  */
 
 interface SmokeParticle {
@@ -36,7 +39,32 @@ interface Anchor {
   y: number;
 }
 
-/** Build a single pre-baked organic wispy smoke puff sprite (O(1) drawImage per particle, silky 60fps). */
+/** Normalized hanging-meat zones on `hero-curing-room.jpg` (1408 x 1056) — top edge is anchored to steel bar */
+interface SwayZone {
+  x0: number;
+  x1: number;
+  y0: number; // hook bar (0 sway)
+  y1: number; // bottom tips (max pendulum sway)
+  cols: number;
+  ampPx: number;
+  freq: number;
+  phaseOffset: number;
+}
+
+const HANGING_ZONES: readonly SwayZone[] = [
+  // Left foreground upper tier of hanging lukanki/kobasice
+  { x0: 0.0, x1: 0.36, y0: 0.30, y1: 0.56, cols: 14, ampPx: 6.5, freq: 1.05, phaseOffset: 0.0 },
+  // Left foreground lower tier of hanging lukanki/kobasice
+  { x0: 0.0, x1: 0.36, y0: 0.62, y1: 0.96, cols: 14, ampPx: 5.2, freq: 0.92, phaseOffset: 1.7 },
+  // Center distant curing rack in the misty background (very subtle draft)
+  { x0: 0.45, x1: 0.545, y0: 0.46, y1: 0.60, cols: 5, ampPx: 2.2, freq: 0.85, phaseOffset: 2.8 },
+  // Right upper tier of hanging smoked ribs & lukanki
+  { x0: 0.63, x1: 1.0, y0: 0.28, y1: 0.58, cols: 14, ampPx: 6.2, freq: 0.98, phaseOffset: 0.9 },
+  // Right lower tier of hanging lukanki
+  { x0: 0.64, x1: 1.0, y0: 0.62, y1: 0.96, cols: 14, ampPx: 5.0, freq: 0.88, phaseOffset: 2.3 },
+];
+
+/** Build a single pre-baked organic wispy smoke puff sprite (O(1) drawImage per particle, 60fps). */
 function createSmokeSprite(warm: boolean): HTMLCanvasElement {
   const size = 128;
   const c = document.createElement('canvas');
@@ -46,7 +74,6 @@ function createSmokeSprite(warm: boolean): HTMLCanvasElement {
   const cx = size / 2;
   const cy = size / 2;
 
-  // Multi-lobe irregular puff so clouds look like genuine curling woodsmoke, never uniform circles
   const lobes = [
     { ox: 0, oy: 0, r: 54, a: 0.28 },
     { ox: -18, oy: -8, r: 38, a: 0.2 },
@@ -69,17 +96,13 @@ function createSmokeSprite(warm: boolean): HTMLCanvasElement {
 }
 
 /** Sample emitter anchor points directly across the real rendered `EURO / SMOKEHOUSE` heading pixels. */
-function sampleHeadingAnchors(
-  heroRect: DOMRect,
-  titleEl: HTMLElement
-): Anchor[] {
+function sampleHeadingAnchors(heroRect: DOMRect, titleEl: HTMLElement): Anchor[] {
   const rect = titleEl.getBoundingClientRect();
   const relX = rect.left - heroRect.left;
   const relY = rect.top - heroRect.top;
   const rw = Math.max(40, Math.floor(rect.width));
   const rh = Math.max(40, Math.floor(rect.height));
 
-  // Rasterize the heading text into an offscreen mask to sample true letter strokes
   const scale = 0.5;
   const ow = Math.max(40, Math.floor(rw * scale));
   const oh = Math.max(40, Math.floor(rh * scale));
@@ -91,7 +114,7 @@ function sampleHeadingAnchors(
 
   const cs = window.getComputedStyle(titleEl);
   const fontSize = Math.max(24, parseFloat(cs.fontSize) || 96) * scale;
-  const lineHeight = (parseFloat(cs.lineHeight) || fontSize * 0.94 / scale) * scale;
+  const lineHeight = (parseFloat(cs.lineHeight) || (fontSize * 0.94) / scale) * scale;
   octx.fillStyle = '#ffffff';
   octx.font = `${cs.fontWeight || '600'} ${fontSize}px ${cs.fontFamily || 'Georgia, serif'}`;
   octx.textBaseline = 'top';
@@ -113,6 +136,186 @@ function sampleHeadingAnchors(
     }
   }
   return pts;
+}
+
+/** Mounts the photorealistic swaying hanging-lukanki cinemagraph on the hero background canvas. */
+export function mountSwayingLukankiBg(
+  bgCanvas: HTMLCanvasElement,
+  heroEl: HTMLElement,
+  imgSrc: string
+): () => void {
+  const ctx = bgCanvas.getContext('2d', { alpha: false });
+  if (!ctx) return () => {};
+
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const img = new Image();
+  img.decoding = 'async';
+  img.src = imgSrc;
+
+  // Offscreen cover-fitted base frame so per-frame drawing is pure 2D slice blitting
+  const baseBuf = document.createElement('canvas');
+  const baseCtx = baseBuf.getContext('2d', { alpha: false });
+
+  let w = 0;
+  let h = 0;
+  let ready = false;
+  let disposed = false;
+  let inView = true;
+  let rafId = 0;
+  let t = 0;
+
+  // Cover-fit projection metrics (matches `object-fit: cover; object-position: center 42%`)
+  let drawX = 0;
+  let drawY = 0;
+  let drawW = 0;
+  let drawH = 0;
+
+  const rebuildBase = () => {
+    if (!baseCtx || !img.complete || img.naturalWidth === 0 || w <= 0 || h <= 0) return;
+    baseBuf.width = w;
+    baseBuf.height = h;
+    const imgAspect = img.naturalWidth / img.naturalHeight;
+    const boxAspect = w / h;
+    if (boxAspect > imgAspect) {
+      drawW = w;
+      drawH = w / imgAspect;
+      drawX = 0;
+      drawY = (h - drawH) * 0.42;
+    } else {
+      drawH = h;
+      drawW = h * imgAspect;
+      drawX = (w - drawW) * 0.5;
+      drawY = 0;
+    }
+    baseCtx.fillStyle = '#111010';
+    baseCtx.fillRect(0, 0, w, h);
+    baseCtx.drawImage(img, drawX, drawY, drawW, drawH);
+    ready = true;
+  };
+
+  const resize = () => {
+    const rect = heroEl.getBoundingClientRect();
+    w = Math.max(320, Math.floor(rect.width));
+    h = Math.max(420, Math.floor(rect.height));
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    bgCanvas.width = Math.floor(w * dpr);
+    bgCanvas.height = Math.floor(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    rebuildBase();
+  };
+
+  resize();
+  window.addEventListener('resize', resize, { passive: true });
+
+  const io = new IntersectionObserver(
+    (entries) => {
+      inView = Boolean(entries[0]?.isIntersecting);
+    },
+    { rootMargin: '100px 0px' }
+  );
+  io.observe(heroEl);
+
+  const drawFrame = () => {
+    if (disposed) return;
+    if (document.hidden || !inView) {
+      rafId = window.requestAnimationFrame(drawFrame);
+      return;
+    }
+
+    if (ready) {
+      if (!reducedMotion) {
+        t += 0.016;
+      }
+
+      // 1. Blit completely rock-solid architectural room background (walls, windows, steel frames never move!)
+      ctx.drawImage(baseBuf, 0, 0, w, h);
+
+      if (!reducedMotion) {
+        // Gentle curing-room ventilation fan gust sweeping smoothly every ~7 seconds
+        const fanGust = 0.52 + 0.48 * Math.sin(t * 0.44);
+        const vStrips = 18;
+
+        for (const zone of HANGING_ZONES) {
+          const zx0 = drawX + zone.x0 * drawW;
+          const zx1 = drawX + zone.x1 * drawW;
+          const zy0 = drawY + zone.y0 * drawH;
+          const zy1 = drawY + zone.y1 * drawH;
+          const zW = zx1 - zx0;
+          const zH = zy1 - zy0;
+          if (zW <= 4 || zH <= 4) continue;
+
+          // Clip strictly to the rack interior so steel pillars & room edges stay razor-clean
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(zx0, zy0, zW, zH);
+          ctx.clip();
+
+          const colW = zW / zone.cols;
+          const stripH = zH / vStrips;
+
+          for (let c = 0; c < zone.cols; c++) {
+            // Selective natural realism: some sausages catch the draft more strongly than heavy neighbors!
+            const colSeed = (c + 1) * 1.93 + zone.phaseOffset;
+            const catchFactor = 0.35 + 0.65 * Math.pow(Math.abs(Math.sin(colSeed * 2.17)), 1.4);
+            // Travelling draft phase lag from left to right across the chamber
+            const draftWave = Math.sin(t * zone.freq - c * 0.52 + zone.phaseOffset);
+            const harmonic = Math.sin(t * zone.freq * 1.73 + colSeed) * 0.28;
+            const tipSwing = (draftWave + harmonic) * zone.ampPx * fanGust * catchFactor;
+
+            if (Math.abs(tipSwing) < 0.25) continue;
+
+            const sx = zx0 + c * colW;
+            const clampSx = Math.max(0, sx - 2);
+            const clampW = Math.min(w - clampSx, colW + 4);
+            if (clampW <= 1) continue;
+
+            for (let s = 0; s < vStrips; s++) {
+              const vFrac = (s + 0.5) / vStrips; // 0 at top steel hook -> 1 at bottom tip of lukanka
+              // True pendulum curve: 0px at top hook, accelerating smoothly toward bottom tip
+              const dx = tipSwing * Math.pow(vFrac, 1.38);
+              const sy = zy0 + s * stripH;
+              if (sy + stripH < 0 || sy > h) continue;
+              const clampSy = Math.max(0, sy);
+              const clampSh = Math.min(h - clampSy, stripH + 1.2);
+              if (clampSh <= 0.5) continue;
+
+              ctx.drawImage(
+                baseBuf,
+                clampSx,
+                clampSy,
+                clampW,
+                clampSh,
+                clampSx + dx,
+                clampSy,
+                clampW,
+                clampSh
+              );
+            }
+          }
+          ctx.restore();
+        }
+      }
+    }
+
+    rafId = window.requestAnimationFrame(drawFrame);
+  };
+
+  img.onload = () => {
+    if (disposed) return;
+    rebuildBase();
+    drawFrame();
+  };
+  if (img.complete && img.naturalWidth > 0) {
+    rebuildBase();
+    drawFrame();
+  }
+
+  return () => {
+    disposed = true;
+    window.cancelAnimationFrame(rafId);
+    window.removeEventListener('resize', resize);
+    io.disconnect();
+  };
 }
 
 export function mountSmokehouseSmoke(
@@ -154,7 +357,6 @@ export function mountSmokehouseSmoke(
     anchors = sampleHeadingAnchors(rect, titleEl);
   };
 
-  // Initial measurement after fonts settle
   resize();
   if (document.fonts?.ready) {
     void document.fonts.ready.then(() => {
@@ -162,7 +364,6 @@ export function mountSmokehouseSmoke(
     });
   }
 
-  // Pre-seed a soft gathered canopy of smoke at the very top of the page so it looks alive on frame 1
   const seedCeiling = () => {
     for (let i = 0; i < 26; i++) {
       particles.push({
@@ -250,7 +451,6 @@ export function mountSmokehouseSmoke(
     t += 0.014;
     ctx.clearRect(0, 0, w, h);
 
-    // Emit fresh wisps peeling directly off the EURO SMOKEHOUSE letters
     if (particles.length < 135) {
       spawnLetterWisp();
       if (Math.random() < 0.55) spawnLetterWisp();
@@ -259,7 +459,6 @@ export function mountSmokehouseSmoke(
       spawnEmber();
     }
 
-    // 1. Update & render curling smoke wisps + top ceiling pooling layer
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.life++;
@@ -269,13 +468,11 @@ export function mountSmokehouseSmoke(
         continue;
       }
 
-      // Gentle upward buoyancy + horizontal curl
       const curl = Math.sin(t * 1.3 + p.y * 0.014 + i * 0.37) * 0.32;
       p.x += p.vx + curl;
       p.y += p.vy;
       p.rot += p.vRot;
 
-      // Subtle pointer air-draft swirl when cursor passes through the smoke
       const dx = p.x - pointerX;
       const dy = p.y - pointerY;
       const d = Math.hypot(dx, dy);
@@ -286,7 +483,6 @@ export function mountSmokehouseSmoke(
       }
       p.vx *= 0.985;
 
-      // Top-of-page smoke pooling physics: smoke slows vertically at the top ceiling & spreads horizontally
       if (p.y < 125) {
         p.vy *= 0.935;
         if (p.y < 38) {
@@ -299,7 +495,6 @@ export function mountSmokehouseSmoke(
         p.r += (p.maxR - p.r) * 0.012;
       }
 
-      // Smooth fade-in from letter stroke, rich mid-drift, soft dissipation in ceiling canopy
       const fadeIn = Math.min(1, progress / 0.12);
       const fadeOut = progress > 0.72 ? 1 - (progress - 0.72) / 0.28 : 1;
       const ceilingBoost = p.y < 130 ? 1.18 : 1.0;
@@ -316,7 +511,6 @@ export function mountSmokehouseSmoke(
       }
     }
 
-    // 2. Subtle warm beechwood embers drifting upward off the letters
     for (let i = embers.length - 1; i >= 0; i--) {
       const e = embers[i];
       e.life++;
