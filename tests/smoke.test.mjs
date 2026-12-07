@@ -14,11 +14,16 @@ test('Rust/Wasm smokehouse_engine computes exact integer-gram cured yield and wh
   assert.equal(ex.wholesale_lead_days(240, 1), 12);
 });
 
-test('Astro build outputs Euro Smokehouse with real screen-blended smoke video, exact tagline, and ZERO Cevapi Project / Goran links', () => {
+test('Astro build outputs Euro Smokehouse with smoking hero logo, real screen-blended smoke video, zero verbatim chat copy, and ZERO Cevapi Project / Goran links', () => {
   const html = fs.readFileSync(path.join(root, 'docs', 'index.html'), 'utf8');
   assert.match(html, /<title>Euro Smokehouse — Melbourne<\/title>/);
   assert.match(html, /EURO SMOKEHOUSE/);
-  assert.match(html, /Artisan techniques\. Traditional, generational knowledge…finest cuts for your home or business\./);
+  assert.match(html, /euro-smokehouse-logo\.webp/);
+  assert.doesNotMatch(
+    html,
+    /Artisan techniques\. Traditional, generational knowledge/i,
+    'Raw WhatsApp brief sentence must never appear verbatim on the site',
+  );
   assert.match(html, /smoke\.mp4/);
   assert.match(html, /Suho Meso/);
   assert.match(html, /Smoked Pork Ribs/);
@@ -27,6 +32,7 @@ test('Astro build outputs Euro Smokehouse with real screen-blended smoke video, 
     'CNAME',
     '.nojekyll',
     'media/smoke.mp4',
+    'images/euro-smokehouse-logo.webp',
     'images/hero-curing-room.jpg',
     'images/plate-chambers.jpg',
     'images/plate-beechwood.jpg',

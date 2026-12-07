@@ -2,8 +2,8 @@ export const SMOKEHOUSE = {
   name: 'Euro Smokehouse',
   domain: 'eurosmokehouse.com.au',
   previewUrl: 'https://eurosmokehouse.digitalworldau.com/',
-  tagline:
-    'Artisan techniques. Traditional, generational knowledge…finest cuts for your home or business.',
+  summary:
+    'Small-batch European beechwood smokehouse in Melbourne. Slow-cured beef and pork cuts for home kitchens, delis, and hospitality.',
   city: 'Melbourne, VIC',
   email: 'trade@eurosmokehouse.com.au',
 } as const;

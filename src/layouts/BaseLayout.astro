@@ -9,7 +9,7 @@ interface Props {
 
 const {
   title = `${SMOKEHOUSE.name} — Melbourne`,
-  description = `${SMOKEHOUSE.tagline} Small-batch European woodfire smokehouse in Melbourne.`,
+  description = SMOKEHOUSE.summary,
 } = Astro.props;
 
 const base = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '');

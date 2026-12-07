@@ -112,9 +112,17 @@
     </div>
 
     <div class="es-hero__content">
-      <p class="es-hero__kicker">MELBOURNE · SMALL-BATCH WOODFIRE SMOKEHOUSE</p>
-      <h1 class="es-hero__title">EURO<br />SMOKEHOUSE</h1>
-      <p class="es-hero__quote">{SMOKEHOUSE.tagline}</p>
+      <h1 class="sr-only">EURO SMOKEHOUSE — Melbourne Small-Batch Woodfire Smokehouse</h1>
+      <div class="es-hero__logo-wrap">
+        <img
+          src={asset('images/euro-smokehouse-logo.webp')}
+          alt="Euro Smokehouse — Melbourne Small-Batch Woodfire"
+          class="es-hero__logo"
+          width="1024"
+          height="571"
+          loading="eager"
+        />
+      </div>
 
       <div class="es-hero__foot">
         <p class="es-hero__sub">EUROPEAN BEECHWOOD · BEEF &amp; PORK SMALLGOODS · HOME &amp; TRADE</p>
@@ -132,8 +140,8 @@
           <h2 id="factory-heading">Steel, Beechwood<br />&amp; Time.</h2>
         </div>
         <p>
-          {SMOKEHOUSE.tagline} Purpose-built commercial smokehouse chambers in Melbourne — real
-          hardwood smoke, controlled humidity, and zero shortcuts.
+          Purpose-built commercial smokehouse chambers in Melbourne — seasoned beechwood fire,
+          controlled humidity, patient curing, and zero shortcuts.
         </p>
       </div>
 
@@ -225,7 +233,10 @@
         <div>
           <span class="es-trade-card__kicker">03 · HOME &amp; BUSINESS SUPPLY</span>
           <h2 id="trade-heading">Supply Your Venue<br />or Table.</h2>
-          <p>{SMOKEHOUSE.tagline}</p>
+          <p>
+            Small-batch smoked beef and pork cuts crafted in Melbourne — available for restaurants,
+            independent delis, and home tables across Victoria.
+          </p>
           <div class="es-trade-card__meta">
             <span>PRIMESAFE &amp; HACCP STANDARDS</span>
             <span>{SMOKEHOUSE.domain.toUpperCase()} · {SMOKEHOUSE.city.toUpperCase()}</span>
